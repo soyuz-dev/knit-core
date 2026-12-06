@@ -310,3 +310,56 @@ inline fun <T, R> Result<T>.flatMap(
     onFailure = { Result.failure(it) }
 )
 
+
+/**
+ * Returns a sequence that repeatedly iterates over this sequence.
+ *
+ * A new iterator is obtained from the source for each traversal.
+ * If any traversal is empty, the resulting sequence terminates.
+ *
+ * Source elements are not cached. Subsequent traversals may produce
+ * different elements if the source is non-deterministic.
+ *
+ * The source must support repeated iteration for cycling to continue
+ * beyond the first traversal.
+ *
+ * The operation is lazy and uses constant auxiliary memory.
+ */
+fun <T> Sequence<T>.cycle(): Sequence<T> = sequence {
+        while (true) {
+            val iterator = this@cycle.iterator()
+            if (iterator.hasNext()) yieldAll(iterator)
+            else break
+        }
+    }
+
+/**
+ * Returns a sequence that repeatedly yields the elements of this sequence,
+ * caching them during the first traversal.
+ *
+ * Elements are cached lazily as they are yielded. Once the source is
+ * exhausted, subsequent cycles replay the cached elements in order.
+ *
+ * If the source is empty, the resulting sequence is empty.
+ *
+ * Each iterator maintains its own cache and traverses the source once.
+ * Sources constrained to a single traversal are supported, but the
+ * resulting sequence cannot be iterated repeatedly in that case.
+ *
+ * The operation is lazy and uses memory proportional to the number
+ * of source elements cached. For infinite sources, the cache grows
+ * without bound as elements are consumed.
+ */
+fun <T> Sequence<T>.cycleCaching(): Sequence<T> {
+    return sequence {
+        val cache = ArrayList<T>()
+        for (element in this@cycleCaching) {
+            cache += element
+            yield(element)
+        }
+        if (cache.isEmpty()) return@sequence
+        while (true) {
+            yieldAll(cache)
+        }
+    }
+}
