@@ -289,3 +289,24 @@ inline fun <K, V> MutableMap<K, V>.getOrPutNullable(
         value as V
     }
 }
+
+/**
+ * Returns the result of invoking [transform] with the successful value,
+ * or a failure containing the original exception if this result is a failure.
+ *
+ * Unlike [Result.map], [transform] itself returns a result,
+ * allowing operations to be chained without nesting results.
+ *
+ * [transform] is invoked exactly once on success,
+ * and is not invoked on failure.
+ *
+ * Exceptions thrown by [transform] are propagated rather than
+ * encapsulated in the returned result.
+ */
+inline fun <T, R> Result<T>.flatMap(
+    transform: (T) -> Result<R>,
+): Result<R> = fold(
+    onSuccess = transform,
+    onFailure = { Result.failure(it) }
+)
+
