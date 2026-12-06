@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class MapIfTest {
     @Test
@@ -57,5 +60,67 @@ class MapIfTest {
                 throw IllegalStateException("Failed")
             }
         }
+    }
+
+    @Test
+    fun `mapIf transforms receiver when predicate matches`() {
+        assertEquals(20, 10.mapIf({ it == 10 }) { it * 2 })
+    }
+
+    @Test
+    fun `mapIf preserves receiver when predicate does not match`() {
+        assertEquals(10, 10.mapIf({ it < 5 }) {
+            fail("Unexpected invocation")
+        })
+    }
+
+    @Test
+    fun `mapIf evaluates predicate exactly once`() {
+        for (condition in listOf(true, false)) {
+            var calls = 0
+
+            10.mapIf({
+                calls++
+                condition
+            }) { it * 2 }
+
+            assertEquals(1, calls)
+        }
+    }
+
+    @Test
+    fun `mapIf passes original receiver to predicate`() {
+        val source = mutableListOf(1, 2)
+        var called = false
+
+        source.mapIf({
+            assertSame(source, it)
+            called = true
+            false
+        }) { fail("Unexpected invocation") }
+
+        assertTrue(called)
+    }
+
+    @Test
+    fun `mapIf propagates exceptions thrown by predicate`() {
+        val error = IllegalStateException("Test")
+
+        val thrown = assertFailsWith<IllegalStateException> {
+            10.mapIf({ throw error }) {
+                fail("Unexpected invocation")
+            }
+        }
+
+        assertSame(error, thrown)
+    }
+
+    @Test
+    fun `mapIf predicate overload supports nullable receivers`() {
+        val source: String? = null
+
+        val result = source.mapIf({ it == null }) { "Knit" }
+
+        assertEquals("Knit", result)
     }
 }
