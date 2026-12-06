@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "org.soyuz"
-version = "0.1"
+version = "0.2"
 
 repositories {
     mavenCentral()
@@ -11,6 +11,10 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
+}
+
+java {
+    withSourcesJar()
 }
 
 kotlin {

@@ -94,12 +94,7 @@ fun <P, R> ((P) -> R).memoized(): (P) -> R {
     val cache = HashMap<P, R>()
 
     return { argument ->
-        if (cache.containsKey(argument)) {
-            @Suppress("UNCHECKED_CAST")
-            cache[argument] as R
-        } else {
-            this(argument).also { cache[argument] = it }
-        }
+        cache.getOrPutNullable(argument) { this(argument) }
     }
 }
 
@@ -266,3 +261,31 @@ inline fun <T> T.applyIf(
     predicate: (T) -> Boolean,
     block: T.() -> Unit,
 ): T = applyIf(predicate(this), block)
+
+/**
+ * Returns the value associated with [key] if the key is present,
+ * or computes, stores and returns the result of [defaultValue] otherwise.
+ *
+ * Unlike [getOrPut], an existing null value is treated as present.
+ *
+ * [defaultValue] is invoked exactly once if the key is absent,
+ * and is not invoked otherwise.
+ *
+ * Exceptions thrown by [defaultValue] are propagated.
+ *
+ * This operation is not guaranteed to be atomic.
+ */
+inline fun <K, V> MutableMap<K, V>.getOrPutNullable(
+    key: K,
+    defaultValue: () -> V,
+): V {
+    return if (key !in this) {
+        val answer = defaultValue()
+        put(key, answer)
+        answer
+    } else {
+        val value = get(key)
+        @Suppress("UNCHECKED_CAST")
+        value as V
+    }
+}
